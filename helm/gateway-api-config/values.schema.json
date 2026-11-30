@@ -278,6 +278,9 @@
                                 "aws": {
                                     "type": "object",
                                     "properties": {
+                                        "readinessListener": {
+                                            "type": "boolean"
+                                        },
                                         "useNetworkLoadBalancer": {
                                             "type": "boolean"
                                         }
