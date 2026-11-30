@@ -72,6 +72,7 @@ Default configuration for Envoy Gateway
 | gateways.default.listeners.https.tls.mode | string | `"Terminate"` |  |
 | gateways.default.name | string | `"giantswarm-default"` |  |
 | gateways.default.overrideBaseDomain | string | `""` |  |
+| gateways.default.provider.aws.readinessListener | bool | `true` |  |
 | gateways.default.provider.aws.useNetworkLoadBalancer | bool | `true` |  |
 | gateways.default.service.annotations | object | `{}` |  |
 | gateways.default.service.externalTrafficPolicy | string | `""` |  |
