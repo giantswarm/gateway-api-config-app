@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.13.2] - 2026-11-30
+
 ### Changed
 
 - Make the values schema strict: unknown keys are now rejected, including inside gateways, GatewayClasses, listeners and listener sets.
@@ -363,7 +365,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Add annotations and labels for the Gateways
 - Move external-dns config to the Gateway level
 
-[Unreleased]: https://github.com/giantswarm/gateway-api-config-app/compare/v1.13.1...HEAD
+[Unreleased]: https://github.com/giantswarm/gateway-api-config-app/compare/v1.13.2...HEAD
+[1.13.2]: https://github.com/giantswarm/gateway-api-config-app/compare/v1.13.1...v1.13.2
 [1.13.1]: https://github.com/giantswarm/gateway-api-config-app/compare/v1.13.0...v1.13.1
 [1.13.0]: https://github.com/giantswarm/gateway-api-config-app/compare/v1.12.0...v1.13.0
 [1.12.0]: https://github.com/giantswarm/gateway-api-config-app/compare/v1.11.3...v1.12.0
