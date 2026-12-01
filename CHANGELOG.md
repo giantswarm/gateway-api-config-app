@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.11.5] - 2026-12-01
+
 ### Changed
 
 - On AWS NLB, replace all proxy pods at once and start new proxy pods next to the ones they replace, so proxies that break during an Envoy Gateway upgrade are replaced without waiting for the NLB. Upgrading restarts proxy pods on CAPA.
@@ -293,7 +295,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Add annotations and labels for the Gateways
 - Move external-dns config to the Gateway level
 
-[Unreleased]: https://github.com/giantswarm/gateway-api-config-app/compare/v1.11.4...HEAD
+[Unreleased]: https://github.com/giantswarm/gateway-api-config-app/compare/v1.11.5...HEAD
+[1.11.5]: https://github.com/giantswarm/gateway-api-config-app/compare/v1.11.4...v1.11.5
 [1.11.4]: https://github.com/giantswarm/gateway-api-config-app/compare/v1.11.3...v1.11.4
 [1.11.3]: https://github.com/giantswarm/gateway-api-config-app/compare/v1.11.2...v1.11.3
 [1.11.2]: https://github.com/giantswarm/gateway-api-config-app/compare/v1.11.1...v1.11.2
