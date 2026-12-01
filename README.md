@@ -107,7 +107,7 @@ On CAPA clusters, the Gateway is configured with an AWS Network Load Balancer:
 - **Internet-facing scheme**: Exposes the Gateway publicly to accept traffic from the internet.
 - **Health checks on `/healthz` (port 80)**: Uses Envoy's built-in health endpoint to ensure traffic is only routed to healthy pods.
 - **Local external traffic policy**: Preserves the source IP at the node level and avoids extra network hops, reducing latency.
-- **Graceful shutdown (180s drain, 60s min drain)**: Allows in-flight requests to complete during pod termination, aligning with NLB's deregistration delay for zero-downtime deployments.
+- **Graceful shutdown (180s drain, 60s min drain)**: Allows in-flight requests to complete during pod termination, aligning with NLB's deregistration delay for zero-downtime deployments. The envoy readiness probe answers from a dedicated listener on port 19004, which keeps passing while envoy drains, so a terminating proxy pod keeps serving the connections its node receives. See [AWS NLB readiness listener](docs/aws-nlb-readiness-listener.md).
 
 ## Credit
 
