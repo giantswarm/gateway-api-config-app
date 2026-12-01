@@ -2,6 +2,7 @@ package basic
 
 import (
 	"fmt"
+	"slices"
 	"time"
 
 	. "github.com/onsi/ginkgo/v2"
@@ -27,6 +28,9 @@ const (
 	// hostnameTopologyKey is the topology key of the one-proxy-per-node
 	// anti-affinity term the chart sets for AWS NLB gateways.
 	hostnameTopologyKey = "kubernetes.io/hostname"
+	// podTemplateHashLabel scopes the one-proxy-per-node spread to pods of the same
+	// revision, so a rollout can start new pods next to the ones they replace.
+	podTemplateHashLabel = "pod-template-hash"
 	// expectedTerminationGracePeriod must stay above the 200s shutdown.drainTimeout
 	// so envoy finishes draining before the kubelet kills it.
 	expectedTerminationGracePeriod int64 = 240
@@ -107,7 +111,7 @@ func gatewayKarpenterProxyPodTests() {
 		WithPolling(10 * time.Second).
 		Should(Succeed())
 
-	By("checking envoy proxy pods prefer one pod per node")
+	By("checking envoy proxy pods prefer one pod per node and rollouts on the same node")
 	Eventually(func() error {
 		proxyPods, err := gatewayProxyPods(wcClient)
 		if err != nil {
@@ -119,13 +123,18 @@ func gatewayKarpenterProxyPodTests() {
 			}
 			found := false
 			for _, term := range pod.Spec.Affinity.PodAntiAffinity.PreferredDuringSchedulingIgnoredDuringExecution {
-				if term.PodAffinityTerm.TopologyKey == hostnameTopologyKey {
+				if term.PodAffinityTerm.TopologyKey == hostnameTopologyKey && slices.Contains(term.PodAffinityTerm.MatchLabelKeys, podTemplateHashLabel) {
 					found = true
 					break
 				}
 			}
 			if !found {
-				return fmt.Errorf("pod %s/%s has no preferred podAntiAffinity term on topologyKey %s", pod.Namespace, pod.Name, hostnameTopologyKey)
+				return fmt.Errorf("pod %s/%s has no preferred podAntiAffinity term on topologyKey %s scoped to %s", pod.Namespace, pod.Name, hostnameTopologyKey, podTemplateHashLabel)
+			}
+			if pod.Spec.Affinity.PodAffinity == nil || !slices.ContainsFunc(pod.Spec.Affinity.PodAffinity.PreferredDuringSchedulingIgnoredDuringExecution, func(term corev1.WeightedPodAffinityTerm) bool {
+				return term.PodAffinityTerm.TopologyKey == hostnameTopologyKey
+			}) {
+				return fmt.Errorf("pod %s/%s has no preferred podAffinity term on topologyKey %s", pod.Namespace, pod.Name, hostnameTopologyKey)
 			}
 		}
 		return nil

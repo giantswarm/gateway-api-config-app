@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- On AWS NLB, replace all proxy pods at once and start new proxy pods next to the ones they replace, so proxies that break during an Envoy Gateway upgrade are replaced without waiting for the NLB. Upgrading restarts proxy pods on CAPA.
+
 ## [1.11.4] - 2026-11-30
 
 ### Fixed
