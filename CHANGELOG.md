@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **Behaviour change:** keep terminating AWS NLB proxy pods serving during the drain, so rollouts and evictions no longer refuse connections. Upgrading restarts proxy pods on CAPA. Turn it off with `provider.aws.readinessListener`.
+
 ## [1.12.0] - 2026-09-29
 
 ### Fixed

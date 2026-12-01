@@ -103,6 +103,12 @@ func TestBasic(t *testing.T) {
 					listenerSetCertRotationTests()
 				})
 			})
+			// Restarts the proxies, so it comes after every spec that reads the
+			// original proxy pods.
+			It("should keep answering new connections during a proxy rollout", func() {
+				gatewayReadinessListenerTests()
+				gatewayRolloutBehaviorTest()
+			})
 		}).
 		Run(t, "Gateway-API Config Test")
 }
