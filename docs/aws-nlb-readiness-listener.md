@@ -20,3 +20,11 @@ Without the readiness listener, the node refuses new connections for about 20 to
 ## GatewayClasses managed outside the chart
 
 The chart only sees the GatewayClasses it manages itself. When a gateway's `className` points at a GatewayClass managed elsewhere whose EnvoyProxy sets `envoyDeployment.patch` or `bootstrap`, set `provider.aws.readinessListener: false` on the gateway. Otherwise the chart's patch or bootstrap replaces the class one.
+
+## Rollouts on the same node
+
+On CAPA with an NLB, the chart also sets the proxy rollout to replace all pods at once (`maxSurge: 100%`, `maxUnavailable: 0`) and makes new proxy pods prefer the nodes that already run a proxy of the gateway. The one-pod-per-node spread only counts pods of the same revision (`matchLabelKeys: [pod-template-hash]`). A rollout then starts each new proxy next to an old one, and Cilium switches the node to the new pod as soon as it is ready. The NLB target stays healthy, so the rollout doesn't wait the ~30s the NLB needs to notice a node.
+
+This matters when the old proxies break before they are replaced, as with the Envoy SDS bug during Envoy Gateway upgrades (envoyproxy/gateway#9519). Normal rollouts are already covered by the readiness listener.
+
+The first rollout after this default is introduced still moves to other nodes, because the old pods keep the previous anti-affinity. Override `envoyDeployment.strategy` or `envoyDeployment.pod.affinity` in the gateway's `envoyProxy` values to change it.

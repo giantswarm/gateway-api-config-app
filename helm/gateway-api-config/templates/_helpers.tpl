@@ -253,24 +253,36 @@ Gateway Shutdown defaults - computes provider-specific shutdown configuration
 {{/*
 Gateway EnvoyDeployment defaults - computes provider-specific deployment configuration.
 For AWS NLBs this ensures the pod's terminationGracePeriodSeconds stays above the
-drain timeout, and spreads the proxy pods one-per-node so each NLB instance target
-maps to a single envoy.
+drain timeout, spreads the proxy pods one-per-node so each NLB instance target maps
+to a single envoy, and starts all new proxy pods next to the ones they replace before
+any old pod terminates.
 */}}
 {{- define "gateway.envoyDeploymentDefaults" -}}
 {{- $envoyDeployment := dict }}
 {{- if and (eq .provider "capa") (dig "provider" "aws" "useNetworkLoadBalancer" true .gateway) }}
 {{- $pod := dict }}
 {{- /* Prefer one proxy pod per node so each NLB instance target maps to a single
-       envoy, improving NLB health-checking and traffic distribution. Selects pods by
-       the owning-gateway labels Envoy Gateway stamps on the proxy pods. */}}
+       envoy, improving NLB health-checking and traffic distribution. The spread only
+       counts pods of the same revision (pod-template-hash), and new pods prefer nodes
+       that already run a proxy of the gateway: a rollout then replaces each proxy on
+       its own node, Cilium switches the node to the new pod as soon as it is ready,
+       and the NLB target never goes unhealthy. Selects pods by the owning-gateway
+       labels Envoy Gateway stamps on the proxy pods. */}}
 {{- $podAffinityTerm := dict
       "labelSelector" (dict "matchExpressions" (list
         (dict "key" "gateway.envoyproxy.io/owning-gateway-name" "operator" "In" "values" (list .gateway.name))
         (dict "key" "gateway.envoyproxy.io/owning-gateway-namespace" "operator" "In" "values" (list .namespace))
       ))
       "topologyKey" "kubernetes.io/hostname" }}
-{{- $_ := set $pod "affinity" (dict "podAntiAffinity" (dict "preferredDuringSchedulingIgnoredDuringExecution" (list (dict "weight" 100 "podAffinityTerm" $podAffinityTerm)))) }}
+{{- $podAntiAffinityTerm := merge (dict "matchLabelKeys" (list "pod-template-hash")) (deepCopy $podAffinityTerm) }}
+{{- $_ := set $pod "affinity" (dict
+      "podAntiAffinity" (dict "preferredDuringSchedulingIgnoredDuringExecution" (list (dict "weight" 100 "podAffinityTerm" $podAntiAffinityTerm)))
+      "podAffinity" (dict "preferredDuringSchedulingIgnoredDuringExecution" (list (dict "weight" 50 "podAffinityTerm" $podAffinityTerm)))) }}
 {{- $_ := set $envoyDeployment "pod" $pod }}
+{{- /* Replace all proxy pods at once, keeping the old ones until the new ones are
+       ready, so a proxy that breaks during an Envoy Gateway upgrade is replaced as
+       fast as possible. */}}
+{{- $_ := set $envoyDeployment "strategy" (dict "type" "RollingUpdate" "rollingUpdate" (dict "maxSurge" "100%" "maxUnavailable" 0)) }}
 {{- /* terminationGracePeriodSeconds has no dedicated field on EnvoyProxy, so patch it.
        It must stay above shutdown.drainTimeout (200s). */}}
 {{- $podSpec := dict "terminationGracePeriodSeconds" 240 }}
